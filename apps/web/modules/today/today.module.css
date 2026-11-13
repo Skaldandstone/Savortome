@@ -4,6 +4,11 @@
 .stack p { line-height: 1.6; max-width: 68ch; }
 .idea { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; overflow-wrap: anywhere; }
 .idea h3 { margin: 0 0 .5rem; }
+.emptyNotes { display: grid; justify-items: start; gap: .75rem; margin-block: 1rem; }
+.emptyNotes img { display: block; width: min(100%, 15rem); height: auto; aspect-ratio: 3 / 2; }
+.emptyNotes p { margin: 0; color: var(--text-muted); line-height: 1.6; }
+@media (min-width: 42rem) { .emptyNotes { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: center; gap: 1.25rem; } .emptyNotes img { width: 100%; } }
+:global([data-decoration='reduced']) .emptyNotes img { display: none; }
 .idea summary { min-height: 44px; padding-block: .6rem; cursor: pointer; color: var(--accent); }
 .idea fieldset { min-width: 0; border: 1px solid var(--border); padding: .8rem; margin-bottom: .8rem; }
 .idea fieldset label { flex-direction: row; align-items: center; min-height: 44px; overflow-wrap: anywhere; }

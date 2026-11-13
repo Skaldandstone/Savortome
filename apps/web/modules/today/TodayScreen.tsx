@@ -362,7 +362,10 @@ function AccountTodayScreen({ userId, sessionId }: { userId?: string | null; ses
     <Panel><PanelHeader title="Your recent notes for this day" hint="Shows up to 30 notes for the selected date. These record what you told us, not what remains in your pantry." />
       {dayState === "loading" ? <p role="status">Loading this day's notes…</p> : null}
       {dayState === "failed" ? <Callout tone="error" role="alert">This day's notes could not load. Check the date or reload your notes; an empty display does not mean they were deleted.</Callout> : null}
-      {dayState === "ready" && !todayNotes.length ? <p>No notes for this day. Leaving this empty is fine.</p> : null}
+      {dayState === "ready" && !todayNotes.length ? <div className={styles.emptyNotes}>
+        <img src="/illustrations/meal-notes.svg" alt="" width={240} height={160} loading="lazy" decoding="async" />
+        <p>No notes for this day. Leaving this empty is fine.</p>
+      </div> : null}
       {todayNotes.map(note => <article className={styles.idea} key={note.id}><h3>{note.title}</h3><p>{note.portion ?? "Portion not recorded"}</p>
         <FieldRow><Button variant="ghost" aria-label={`Edit food note for ${note.title}`} disabled={noteLocked} onClick={() => {
           if (action.current || pendingSave.current || pendingDelete.current) return;
