@@ -23,6 +23,27 @@ function attributes(node) {
   return result;
 }
 
+function staticStringAttributeValue(initializer) {
+  return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined;
+}
+
+function hasAssociatedLabel(parsed, controlAttributes) {
+  const id = staticStringAttributeValue(controlAttributes.get("id"));
+  if (!id) return false;
+  let matchingControls = 0;
+  let foundLabel = false;
+  const visit = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const attrs = attributes(node);
+      if (staticStringAttributeValue(attrs.get("id")) === id) matchingControls++;
+      if (tagName(node) === "label" && staticStringAttributeValue(attrs.get("htmlFor")) === id) foundLabel = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed);
+  return matchingControls === 1 && foundLabel;
+}
+
 function hasLabellingAncestor(node) {
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (!ts.isJsxElement(parent)) continue;
@@ -57,7 +78,7 @@ function inspectSource(source, file) {
 
       if (["input", "select", "textarea"].includes(tag)) {
         const type = attrs.get("type")?.getText() ?? "";
-        const named = type.includes("hidden") || hasLabellingAncestor(node) ||
+        const named = type.includes("hidden") || hasLabellingAncestor(node) || hasAssociatedLabel(parsed, attrs) ||
           attrs.has("aria-label") || attrs.has("aria-labelledby");
         if (!named) report(node, `${tag}-requires-name`);
       }
@@ -80,6 +101,9 @@ function inspectSource(source, file) {
 }
 
 assert.deepEqual(inspectSource("const x=<label>Name<input /></label>", "fixture.tsx"), []);
+assert.deepEqual(inspectSource('const x=<><label htmlFor="q">Name</label><input id="q" /></>', "fixture.tsx"), []);
+assert.equal(inspectSource('const x=<><label htmlFor="other">Name</label><input id="q" /></>', "fixture.tsx")[0]?.rule, "input-requires-name");
+assert.equal(inspectSource('const x=<><label htmlFor="q">Name</label><input id="q" /><input id="q" /></>', "fixture.tsx").length, 2);
 assert.deepEqual(inspectSource("const x=<input aria-label='Name' />", "fixture.tsx"), []);
 assert.deepEqual(inspectSource("const x=<input type='hidden' />", "fixture.tsx"), []);
 assert.equal(inspectSource("const x=<input />", "fixture.tsx")[0]?.rule, "input-requires-name");
