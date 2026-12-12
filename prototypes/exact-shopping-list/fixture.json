@@ -1,0 +1,30 @@
+[
+  {
+    "id": "rice",
+    "canonicalItem": "rice",
+    "displayName": "Rice",
+    "quantity": 1,
+    "unit": "cup"
+  },
+  {
+    "id": "milk",
+    "canonicalItem": "milk",
+    "displayName": "Milk",
+    "quantity": 1,
+    "unit": "l"
+  },
+  {
+    "id": "banana",
+    "canonicalItem": "banana",
+    "displayName": "Bananas",
+    "quantity": 6,
+    "unit": null
+  },
+  {
+    "id": "lime",
+    "canonicalItem": "lime",
+    "displayName": "Lime",
+    "quantity": 1,
+    "unit": null
+  }
+]

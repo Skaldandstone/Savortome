@@ -1,0 +1,28 @@
+diff --git a/host/web-js/build-cache.mjs b/host/web-js/build-cache.mjs
+index eeab3cee..bca9f7d0 100644
+--- a/host/web-js/build-cache.mjs
++++ b/host/web-js/build-cache.mjs
+@@ -416,7 +416,7 @@ export function createVirtualGen(root, here, gen, useCache = true) {
+       return readFileSync(id, 'utf8');
+     },
+     plugin() {
+-      const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
++      const esc = s => s.split(/[\\/]/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\\\/]');
+       const loadIdRe = new RegExp(`^(?:${[...new Set([gen, realGen])].map(esc).join('|')})[\\\\/][^\\\\/]+$`);
+       return {
+         name: 'exact-virtual-gen',
+diff --git a/js/bake/src/__exact_env.mjs b/js/bake/src/__exact_env.mjs
+index 1a1c2edd..1fed92fe 100644
+--- a/js/bake/src/__exact_env.mjs
++++ b/js/bake/src/__exact_env.mjs
+@@ -259,6 +259,10 @@ export function settingInputs(app, env = process.env, { modules = new Map(), res
+ const capturedStageMaps = new Map();
+ /** Drop the cached stage package-origin record for `path`. */
+ export function invalidatePackageOriginCache(path) {
++  if (path === undefined) {
++    capturedStageMaps.clear();
++    return;
++  }
+   capturedStageMaps.delete(pathKey(canonicalPath(path)));
+ }
+ function readCapturedMap(path, parse, opts = {}) {

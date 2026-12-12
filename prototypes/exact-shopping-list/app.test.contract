@@ -1,0 +1,49 @@
+test "four items appear in the expected aisles"
+  expect tree has "aisle-produce"
+  expect tree has "aisle-dairy"
+  expect tree has "aisle-pantry"
+  expect tree has "get-banana"
+  expect text "count" == "4 to get · 0 in the basket"
+
+test "checking and unchecking moves a row and saves it"
+  tap "get-banana"
+  expect tree has "basket-banana"
+  clock +500
+  expect state basket == ["banana"]
+  reload
+  expect tree has "basket-banana"
+  tap "basket-banana"
+  clock +500
+  expect tree has "get-banana"
+  expect state basket == []
+
+test "a rejected write restores the item and a retry succeeds"
+  tap "reject"
+  tap "get-milk"
+  expect tree has "basket-milk"
+  clock +500
+  expect tree missing "basket-milk"
+  expect tree has "get-milk"
+  expect tree has "error"
+  tap "get-milk"
+  clock +500
+  expect tree has "basket-milk"
+  expect tree missing "error"
+
+test "a rejected uncheck preserves the accepted basket"
+  tap "get-rice"
+  clock +500
+  tap "reject"
+  tap "basket-rice"
+  clock +500
+  expect tree has "basket-rice"
+  reload
+  expect tree has "basket-rice"
+
+test "one remaining aisle has no redundant heading"
+  tap "get-milk"
+  clock +500
+  tap "get-rice"
+  clock +500
+  expect tree missing "aisle-produce"
+  expect tree has "get-lime"

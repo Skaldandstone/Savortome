@@ -1,0 +1,21 @@
+{
+  "host": {
+    "web": {},
+    "android": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Savortome Shopping List",
+  "short_name": "Savortome Shopping List",
+  "id": "com.skaldandstone.savortome.shoppingprototype",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "com.skaldandstone.savortome.shoppingprototype",
+    "name": "Savortome Shopping List"
+  }
+}
