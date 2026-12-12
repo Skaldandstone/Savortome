@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   CartHandoff,
   CartProvider,
@@ -20,9 +20,13 @@ export interface ListController {
   sendToCart: (provider: CartProviderId) => Promise<CartHandoff | null>;
 }
 
-/** Same lifecycle as the web hook, over the network client. */
+type PendingToggle = { itemId: string; checked: boolean };
+
+/** Keep the server snapshot intact until a write is acknowledged. */
 export function useShoppingList(): ListController {
-  const [list, setList] = useState<ShoppingListView | null>(null);
+  const [confirmed, setConfirmed] = useState<ShoppingListView | null>(null);
+  const [pendingToggle, setPendingToggle] = useState<PendingToggle | null>(null);
+  const inFlight = useRef(false);
   const [providers, setProviders] = useState<CartProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -35,7 +39,7 @@ export function useShoppingList(): ListController {
       try {
         const [nextList, nextProviders] = await Promise.all([api.getList(), api.cartProviders()]);
         if (cancelled) return;
-        setList(nextList);
+        setConfirmed(nextList);
         setProviders(nextProviders);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Couldn't load your list.");
@@ -48,32 +52,33 @@ export function useShoppingList(): ListController {
     };
   }, []);
 
-  const run = useCallback(async (write: () => Promise<ShoppingListView>) => {
+  const run = useCallback(async (write: () => Promise<ShoppingListView>, change: PendingToggle | null = null) => {
+    // A second tap can arrive before React disables the controls.
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPendingToggle(change);
     setBusy(true);
     setError(null);
     try {
-      setList(await write());
+      setConfirmed(await write());
     } catch (err) {
       setError(err instanceof Error ? err.message : "That didn't save.");
     } finally {
+      inFlight.current = false;
+      setPendingToggle(null);
       setBusy(false);
     }
   }, []);
 
-  /** Ticking a box should feel instant; the server confirms after. */
   const toggle = useCallback(
-    async (itemId: string, checked: boolean) => {
-      setList((current) =>
-        current
-          ? { ...current, items: current.items.map((i) => (i.id === itemId ? { ...i, checked } : i)) }
-          : current,
-      );
-      await run(() => api.setListItemChecked(itemId, checked));
-    },
+    (itemId: string, checked: boolean) =>
+      run(() => api.setListItemChecked(itemId, checked), { itemId, checked }),
     [run],
   );
 
   const sendToCart = useCallback(async (provider: CartProviderId) => {
+    if (inFlight.current) return null;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -84,9 +89,17 @@ export function useShoppingList(): ListController {
       setError(err instanceof Error ? err.message : "Couldn't send that list.");
       return null;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }, []);
+
+  let list = confirmed;
+  if (confirmed && pendingToggle) {
+    const { itemId, checked } = pendingToggle;
+    const items = confirmed.items.map((item) => item.id === itemId ? { ...item, checked } : item);
+    list = { ...confirmed, items, checkedCount: items.filter((item) => item.checked).length };
+  }
 
   return {
     list,

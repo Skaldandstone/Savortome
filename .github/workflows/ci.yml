@@ -151,6 +151,8 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/savortome_e2e
       - name: Install Playwright's browser
         run: pnpm --filter @seconds/web exec playwright install --with-deps chromium
+      - name: Mobile shopping list rollback
+        run: node --test scripts/check-mobile-shopping-list.mjs
       - name: Build the web app
         run: pnpm --filter @seconds/web build
         env:
